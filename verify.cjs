@@ -65,6 +65,23 @@ const assert = require('node:assert/strict');
  assert.equal(await page.locator('.object').count(), 3);
  await page.click('#undo');
  assert.equal(await page.locator('.object').count(), 2);
+ const naming = await page.evaluate(async () => {
+  const names = new Set(['sample.pdf', 'sample_1.pdf', 'sample_2.pdf']);
+  const directory = {async getFileHandle(name, options) {
+   if(names.has(name))return {};
+   if(!options?.create)throw new DOMException('Missing', 'NotFoundError');
+   names.add(name);
+   return {async createWritable(){return {async write(){},async close(){}};}};
+  }};
+  const first=await saveExport(new Uint8Array([1]),directory);
+  const second=await saveExport(new Uint8Array([1]),directory);
+  const empty={...directory,async getFileHandle(name,options){if(!options?.create)throw new DOMException('Missing','NotFoundError');return {async createWritable(){return {async write(){},async close(){}};}};}};
+  const original=await saveExport(new Uint8Array([1]),empty);
+  window.showDirectoryPicker=undefined;
+  delete window.showDirectoryPicker;
+  return [first,second,original];
+ });
+ assert.deepEqual(naming,['sample_3.pdf','sample_4.pdf','sample.pdf']);
  const exportEvent = page.waitForEvent('download');
  await page.click('#export');
  const exported = await exportEvent;

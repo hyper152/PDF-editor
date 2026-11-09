@@ -96,8 +96,26 @@ function download(blob,name){const url=URL.createObjectURL(blob);const a=documen
 function bytesToBase64(bytes){let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(text);}
 $('saveProject').onclick=()=>{document.activeElement.blur();if(!source)return toast('请先打开 PDF');download(new Blob([JSON.stringify({format:'zhijian-pdf',version:1,name:fileName,pdf:bytesToBase64(source),objects})],{type:'application/json'}),fileName.replace(/\.pdf$/i,'')+'.草稿.json');toast('草稿已保存，包含原 PDF 和所有编辑对象');};
 $('loadProject').onclick=()=>$('projectInput').click();$('projectInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='zhijian-pdf'||data.version!==1||!Array.isArray(data.objects))throw Error('不是有效的 PDF 编辑器草稿');const valid=data.objects.every(o=>['text','image','whiteout'].includes(o.type)&&[o.x,o.y,o.w,o.h,o.page,o.opacity].every(Number.isFinite)&&(o.type!=='image'||/^data:image\/(png|jpeg|webp);base64,/.test(o.data))&&(o.type!=='text'||typeof o.text==='string'&&fonts[o.font]&&Number.isFinite(o.size)));if(!valid)throw Error('草稿对象数据无效');await loadPDF(Uint8Array.from(atob(data.pdf),c=>c.charCodeAt(0)),data.name);objects=data.objects;refresh();toast('草稿已恢复');}catch(err){fail(err);}e.target.value='';};
+let exportDirectory=null;
+async function saveExport(bytes,directory){
+ const original=fileName.toLowerCase().endsWith('.pdf')?fileName:fileName+'.pdf';
+ if(!directory){download(new Blob([bytes],{type:'application/pdf'}),original);return original;}
+ const stem=original.slice(0,-4),extension=original.slice(-4);
+ for(let suffix=0;;suffix++){
+  const name=suffix?`${stem}_${suffix}${extension}`:original;
+  let exists=false;
+  try{await directory.getFileHandle(name);exists=true;}catch(e){if(e.name==='TypeMismatchError')exists=true;else if(e.name!=='NotFoundError')throw e;}
+  if(exists)continue;
+  const handle=await directory.getFileHandle(name,{create:true});
+  const writable=await handle.createWritable();
+  try{await writable.write(bytes);await writable.close();}catch(e){try{await writable.abort();}catch{}throw e;}
+  return name;
+ }
+}
 async function exportPDF(){
- document.activeElement.blur();if(!source)return toast('请先打开 PDF');$('export').disabled=true;$('status').textContent='正在导出，请稍候…';
+ document.activeElement.blur();if(!source)return toast('请先打开 PDF');
+ if(typeof window.showDirectoryPicker==='function'&&!exportDirectory){try{exportDirectory=await window.showDirectoryPicker({mode:'readwrite',id:'pdf-export'});}catch(e){if(e.name!=='AbortError')fail(e);return;}}
+ $('export').disabled=true;$('status').textContent='正在导出，请稍候…';
  try{await document.fonts.ready;const doc=await PDFLib.PDFDocument.load(source.slice());const pages=doc.getPages();
  for(const o of objects){const p=pages[o.page-1];if(!p)continue;const height=p.getHeight();
  if(o.type==='whiteout'){p.drawRectangle({x:o.x,y:height-o.y-o.h,width:o.w,height:o.h,color:PDFLib.rgb(1,1,1)});continue;}
@@ -105,7 +123,7 @@ async function exportPDF(){
  let data,w=o.w,h=o.h;if(o.type==='text'){const m=measure(o);w=m.w;h=m.h;const scale=4,canvas=document.createElement('canvas');canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(h*scale);const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.font=`${o.bold?'bold ':''}${o.size}px ${fonts[o.font]}`;ctx.fillStyle=o.color;ctx.textBaseline='top';o.text.split('\n').forEach((line,i)=>ctx.fillText(line,0,i*o.size*1.35));data=canvas.toDataURL('image/png');}
  else{const img=await imageFrom(o.data);const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext('2d').drawImage(img,0,0);data=canvas.toDataURL('image/png');}
  const image=await doc.embedPng(data);p.drawImage(image,{x:o.x,y:height-o.y-h,width:w,height:h,opacity:o.opacity});}
- download(new Blob([await doc.save()],{type:'application/pdf'}),fileName.replace(/\.pdf$/i,'')+'-已填写.pdf');toast('PDF 已导出，原文件未改动');$('status').textContent='导出完成 · 可继续编辑';
+ const savedName=await saveExport(await doc.save(),exportDirectory);toast(exportDirectory?`已保存：${savedName}`:'已下载；重名处理由浏览器决定');$('status').textContent=`导出完成：${savedName} · 可继续编辑`;
  }catch(e){fail(e);}finally{$('export').disabled=false;}
 }
 $('export').onclick=exportPDF;$('open').onclick=$('emptyOpen').onclick=()=>$('pdfInput').click();$('pdfInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await loadPDF(await f.arrayBuffer(),f.name);}catch(err){fail(err);}e.target.value='';};

@@ -58,7 +58,9 @@ Windows 用户也可以使用自行配置的本地 `.cmd` 启动器：先激活 
 3. 选择「插入图片」，拖动图片定位，通过右下角控制点缩放。
 4. 如需调整已有文字，选择「修改原文」，点击可识别的文字，再输入新内容。
 5. 使用「保存草稿」保留可编辑状态；之后通过「恢复草稿」继续修改。
-6. 点击「导出 PDF」下载新文件。
+6. 点击「导出 PDF」，首次选择保存目录。导出保留原文件名；目录内存在同名文件时，依次使用 `文件名_1.pdf`、`文件名_2.pdf`，避免覆盖。本次页面会记住选择的目录，刷新后可重新选择。
+
+目录保存适用于支持 File System Access API 的 Edge / Chrome。不支持该接口的浏览器会使用原文件名普通下载，重名规则由浏览器决定，无法保证 `_1` 后缀。
 
 图片可拖入已打开的 PDF 工作区。双击文字对象可快速聚焦右侧文字输入框。
 
@@ -188,7 +190,9 @@ Use the local server instead of opening `index.html` directly to avoid browser r
 3. Insert an image, drag it into position, and resize it with the bottom-right handle.
 4. To replace recognizable original text, select the replacement tool, click the text, and enter new content.
 5. Save a draft to preserve editable objects, and restore it when you want to continue.
-6. Export the result as a new PDF.
+6. Export the result and choose an output directory on the first export. The original filename is retained. If it already exists, the editor tries `filename_1.pdf`, `filename_2.pdf`, and so on without overwriting existing files. The directory is remembered until the page is reloaded.
+
+Directory saving requires the File System Access API, supported by Edge / Chrome. Other browsers fall back to a regular download with the original filename; duplicate naming is then controlled by the browser and the `_1` suffix cannot be guaranteed.
 
 You can also drop an image into an open document. Double-clicking a text object focuses its text field. The current application interface is in Simplified Chinese.
 
