@@ -63,7 +63,34 @@ function bindProperty(id,key,convert=x=>x){$(id).onchange=()=>{const o=current()
 bindProperty('textContent','text');bindProperty('fontFamily','font');bindProperty('fontSize','size',v=>Math.max(4,Math.min(150,Number(v))));bindProperty('color','color');bindProperty('bold','bold');bindProperty('posX','x',v=>Math.max(0,Math.min(pageW,Number(v))));bindProperty('posY','y',v=>Math.max(0,Math.min(pageH,Number(v))));bindProperty('objWidth','w',v=>Math.max(1,Number(v)));bindProperty('objHeight','h',v=>Math.max(1,Number(v)));bindProperty('opacity','opacity',Number);
 function remove(){if(!current())return;snapshot();objects=objects.filter(o=>o.id!==selected);selected=null;refresh();}
 $('delete').onclick=remove;$('duplicate').onclick=()=>{const o=current();if(!o)return;snapshot();const copy={...clone(o),id:uid(),x:Math.min(pageW-10,o.x+12),y:Math.min(pageH-10,o.y+12)};objects.push(copy);selected=copy.id;refresh();};
-$('imageInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;if(!pdf){toast('请先打开 PDF');return;}try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});const img=await imageFrom(data);const factor=Math.min(220/img.width,120/img.height,1);snapshot();const o={id:uid(),page:pageNum,type:'image',x:pageW/2-img.width*factor/2,y:pageH*.3,w:img.width*factor,h:img.height*factor,data,opacity:1};objects.push(o);selected=o.id;setTool('select');refresh();toast('图片已插入，可拖动并缩放');}catch(e){fail(e);}e.target.value='';};
+function pastePosition(w,h){
+ const paper=$('paper').getBoundingClientRect(),view=$('workspace').getBoundingClientRect();
+ const x=(Math.max(paper.left,view.left)+Math.min(paper.right,view.right))/2;
+ const y=(Math.max(paper.top,view.top)+Math.min(paper.bottom,view.bottom))/2;
+ return {x:Math.max(0,Math.min(pageW-w,(x-paper.left)/zoom-w/2)),y:Math.max(0,Math.min(pageH-h,(y-paper.top)/zoom-h/2))};
+}
+async function insertImage(file){
+ if(!pdf){toast('请先打开 PDF');return;}
+ const documentAtStart=pdf,pageAtStart=pageNum;
+ const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('图片读取失败'));reader.readAsDataURL(file);});
+ const img=await imageFrom(data);
+ if(pdf!==documentAtStart||pageNum!==pageAtStart){toast('文档或页面已切换，请重新插入图片');return;}
+ const factor=Math.min(220/img.width,120/img.height,1),w=img.width*factor,h=img.height*factor;
+ snapshot();const o={id:uid(),page:pageNum,type:'image',...pastePosition(w,h),w,h,data,opacity:1};objects.push(o);selected=o.id;setTool('select');refresh();toast('图片已插入，可拖动并缩放');
+}
+$('imageInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{await insertImage(file);}catch(err){fail(err);}finally{e.target.value='';}};
+document.addEventListener('paste',async e=>{
+ if(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+ const clipboard=e.clipboardData;if(!clipboard)return;
+ const imageFiles=Array.from(clipboard.items||[]).filter(item=>item.kind==='file'&&/^image\/(png|jpeg|webp)$/.test(item.type)).map(item=>item.getAsFile()).filter(Boolean);
+ const text=clipboard.getData('text/plain').replace(/\r\n?/g,'\n');
+ if(!imageFiles.length&&!text.trim())return;
+ e.preventDefault();if(!pdf){toast('请先打开 PDF，再粘贴图片或文字');return;}
+ try{
+ if(imageFiles.length){for(const file of imageFiles)await insertImage(file);return;}
+ const o={id:uid(),page:pageNum,type:'text',text,font:'song',size:12,color:'#000000',bold:false,opacity:1};Object.assign(o,measure(o));Object.assign(o,pastePosition(o.w,o.h));snapshot();objects.push(o);selected=o.id;setTool('select');refresh();toast('文字已粘贴，可拖动或在右侧修改');
+ }catch(err){fail(err);}
+});
 function imageFrom(data){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('图片无法读取，请使用 PNG 或 JPG'));img.src=data;});}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 function bytesToBase64(bytes){let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(text);}

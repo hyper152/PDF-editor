@@ -74,6 +74,7 @@ Windows 用户也可以使用自行配置的本地 `.cmd` 启动器：先激活 
 | `Ctrl+Z` | 撤销 |
 | `Ctrl+Y` / `Ctrl+Shift+Z` | 重做 |
 | `Ctrl+S` | 保存草稿 |
+| `Ctrl+V` | 将剪贴板图片或文字插入当前页（输入框内正常粘贴） |
 | `Delete` / `Backspace` | 删除选中对象 |
 | 方向键 | 移动选中对象 1 pt |
 | `Shift` + 方向键 | 移动选中对象 10 pt |
@@ -203,6 +204,7 @@ Shortcuts apply when an input field is not being edited.
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` / `Ctrl+Shift+Z` | Redo |
 | `Ctrl+S` | Save a draft |
+| `Ctrl+V` | Insert clipboard images or text into the current page (normal paste inside input fields) |
 | `Delete` / `Backspace` | Delete the selected object |
 | Arrow keys | Move the selected object by 1 pt |
 | `Shift` + arrow keys | Move the selected object by 10 pt |

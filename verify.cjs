@@ -30,6 +30,31 @@ const assert = require('node:assert/strict');
  await page.locator('#imageInput').setInputFiles({ name: 'signature.png', mimeType: 'image/png', buffer: png });
  await page.waitForSelector('.object img');
  assert.equal(await page.locator('.object').count(), 2);
+ await page.evaluate(() => {
+  document.activeElement.blur();
+  const clipboardData = new DataTransfer();
+  clipboardData.setData('text/plain', '粘贴文字\r\n第二行');
+  document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+ });
+ assert.equal(await page.locator('.object').count(), 3);
+ assert.equal(await page.locator('.text-view').last().textContent(), '粘贴文字\n第二行');
+ await page.click('#undo');
+ await page.evaluate(async () => {
+  const blob = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')).blob();
+  const clipboardData = new DataTransfer();
+  clipboardData.items.add(new File([blob], 'clipboard.png', { type: 'image/png' }));
+  document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+ });
+ await page.waitForFunction(() => document.querySelectorAll('.object img').length === 2);
+ await page.click('#undo');
+ await page.locator('.text-view').dblclick();
+ const inputPaste = await page.locator('#textContent').evaluate(el => {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData('text/plain', 'input text');
+  return el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+ });
+ assert.equal(inputPaste, true, 'Input paste must retain browser default behavior');
+ assert.equal(await page.locator('.object').count(), 2);
  const draftEvent = page.waitForEvent('download');
  await page.click('#saveProject');
  const draft = await draftEvent;
