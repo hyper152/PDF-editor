@@ -18,12 +18,15 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--open', action='store_true')
     args = parser.parse_args()
+    if not (ROOT / 'index.html').is_file():
+        parser.exit(1, f'Editor files not found in {ROOT}. Start server.py from the current project location.\n')
     try:
         server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
     except OSError:
         print('Port unavailable. Try: python server.py --port 8766 --open')
         raise SystemExit(1)
-    print(f'PDF editor: http://127.0.0.1:{args.port}')
+    print(f'Serving directory: {ROOT}', flush=True)
+    print(f'PDF editor: http://127.0.0.1:{args.port}', flush=True)
     if args.open:
         webbrowser.open(f'http://127.0.0.1:{args.port}')
     try:
