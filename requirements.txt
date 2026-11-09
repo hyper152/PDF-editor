@@ -1,0 +1,4 @@
+# Python 3.13 (conda environment: PDFeditor)
+# No third-party Python packages are required.
+# server.py uses only Python's standard library.
+# Frontend runtime dependencies are bundled in vendor/.

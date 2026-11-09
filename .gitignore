@@ -1,0 +1,10 @@
+# Machine-specific launcher
+/启动编辑器.cmd
+
+# Dependencies and Python cache
+/node_modules/
+__pycache__/
+*.py[cod]
+
+# Local preview
+/preview.png

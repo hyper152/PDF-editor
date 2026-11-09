@@ -1,0 +1,6 @@
+{
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "pdfjs-dist": "^3.11.174"
+  }
+}
