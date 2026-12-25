@@ -1,5 +1,5 @@
-# Machine-specific launcher
-/启动编辑器.cmd
+# Local workspace
+/.AGENTS/
 
 # Dependencies and Python cache
 /node_modules/

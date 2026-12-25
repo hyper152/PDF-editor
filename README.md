@@ -1,8 +1,8 @@
 # PDF Editor / PDF 编辑器
 
-A local, browser-based PDF editor for adding text, inserting images, and filling out documents. Built with HTML, CSS, and JavaScript, with a lightweight Python static server.
+On Windows x64, launch PDFEditor.exe from the project root. Keep WebView2Loader.dll and dist alongside it. The browser version uses a local Python service.
 
-一个在本地浏览器运行的 PDF 编辑器，支持添加文字、插入图片和填写文档。前端使用 HTML、CSS 和 JavaScript，Python 仅用于提供静态文件服务。
+本地 PDF 编辑器，支持整页修改原文、添加文字和插入图片。Windows 桌面版双击根目录的 PDFEditor.exe 启动，需保留同级 WebView2Loader.dll 和 dist 文件夹。详见[桌面版说明](desktop/README.md)。下方 Python 启动步骤仅适用于浏览器版。
 
 [中文说明](#中文说明) · [English](#english)
 
@@ -13,7 +13,7 @@ A local, browser-based PDF editor for adding text, inserting images, and filling
 - 打开本地 PDF，支持拖入文件和多页切换。
 - 添加中文或英文文字，调整字体、字号、颜色和加粗，支持换行。
 - 插入 PNG、JPG、WebP 图片，拖动定位、等比例缩放及调整不透明度。
-- 点击可识别的原文，以白底覆盖后重新填写。
+- 整页编辑可识别的原文，支持跨行选择、删除和粘贴，也可单独修改一行。
 - 拖动绘制白色遮盖区域。
 - 复制、删除和移动对象，支持撤销、重做及页面缩放。
 - 保存 JSON 草稿，恢复原 PDF 和可继续编辑的对象。
@@ -23,7 +23,7 @@ A local, browser-based PDF editor for adding text, inserting images, and filling
 
 - Python 3.13，推荐使用独立 Conda 环境。
 - 现代桌面浏览器，如 Edge、Chrome 或 Firefox。
-- Python 服务只使用标准库，`requirements.txt` 无第三方 Python 依赖。
+- 本机服务使用 PyMuPDF，依赖见 requirements.txt。
 - 前端运行依赖已包含在 `vendor/`，正常使用不需要 Node.js、npm 或联网。
 
 ### 安装与启动
@@ -56,7 +56,7 @@ Windows 用户也可以使用自行配置的本地 `.cmd` 启动器：先激活 
 1. 点击「打开 PDF 文件」或将 PDF 拖到工作区。
 2. 选择「添加文字」，点击纸面，在右侧输入内容并调整样式。
 3. 选择「插入图片」，拖动图片定位，通过右下角控制点缩放。
-4. 如需调整已有文字，选择「修改原文」，点击可识别的文字，再输入新内容。
+4. 选择「整页编辑」，跨行修改或清空文字后点「应用修改」。单处修改可用「修改原文」，清空内容即可删除。撤销可恢复原文。
 5. 使用「保存草稿」保留可编辑状态；之后通过「恢复草稿」继续修改。
 6. 点击「导出 PDF」，首次选择保存目录。导出保留原文件名；目录内存在同名文件时，依次使用 `文件名_1.pdf`、`文件名_2.pdf`，避免覆盖。本次页面会记住选择的目录，刷新后可重新选择。
 
@@ -84,7 +84,7 @@ Windows 用户也可以使用自行配置的本地 `.cmd` 启动器：先激活 
 
 ### 编辑与导出限制
 
-- **原文修改采用覆盖方式。** 白色遮盖和替换文字不会移除底层内容，不能用于敏感信息脱敏或安全删改。
+- 导出时移除修改区域的底层原文。整页编辑按原行定位，删除可能留下空行，额外行从末行继续，不自动跨页。多栏、旋转、密排行请检查结果。白色遮盖不保证清除批注、附件、表单、元数据及其他隐藏信息。
 - **新增文字导出为高清透明图片图层。** 原 PDF 页面会保留，新增文字和图片固定到页面上；新增文字不作为可搜索的文本导出。
 - 如需继续编辑新增对象，请保存 JSON 草稿。仅重新打开导出的 PDF，无法恢复这些对象的编辑状态。
 - 扫描版 PDF 可以添加文字和图片，但不提供 OCR，无法点击识别扫描图片中的原文。
@@ -94,7 +94,7 @@ Windows 用户也可以使用自行配置的本地 `.cmd` 启动器：先激活 
 
 ### 隐私与本地运行
 
-PDF 渲染、编辑和导出均在浏览器内完成，应用没有文件上传接口，也不内置个人文档。PDF 内容和编辑对象保留在当前页面内存中，刷新或关闭页面后需要重新打开文件或恢复草稿。只有主动保存草稿或导出时，浏览器才会下载结果文件。
+涉及原文修改或白色遮盖时，浏览器将 PDF 和区域坐标提交到本机回环地址的 /redact 接口，在内存中处理。请使用本机 server.py 打开的页面。原件及 JSON 草稿仍包含原文。
 
 Python 服务仅绑定 `127.0.0.1`，用于提供项目静态资源。不要把个人文件放进项目目录，也不要将该开发服务器直接用于公网部署。
 
@@ -105,7 +105,7 @@ PDF-editor/
 ├── index.html          # 页面结构
 ├── style.css           # 界面样式
 ├── app.js              # PDF 渲染、编辑与导出
-├── server.py           # 本地静态服务器
+├── server.py           # 本机静态文件与 PDF 删改服务
 ├── requirements.txt    # Python 依赖说明
 ├── package.json        # 开发与测试依赖
 ├── package-lock.json   # npm 依赖锁定
@@ -145,7 +145,7 @@ node verify.cjs
 - Open local PDFs, drag and drop files, and navigate multiple pages.
 - Add Chinese or English text with multiline support, font selection, size, color, and bold styling.
 - Insert PNG, JPG, and WebP images; move, resize proportionally, and adjust opacity.
-- Click recognizable original text to cover it with white and add replacement text.
+- Edit recognized text across the page or replace a single line.
 - Draw white cover rectangles.
 - Move, duplicate, and delete objects; undo, redo, and zoom the page.
 - Save and restore JSON drafts containing the original PDF and editable objects.
@@ -155,7 +155,7 @@ node verify.cjs
 
 - Python 3.13; a dedicated Conda environment is recommended.
 - A modern desktop browser such as Edge, Chrome, or Firefox.
-- The Python server uses only the standard library. No third-party Python packages are required.
+- The local Python service requires PyMuPDF (see requirements.txt).
 - Runtime frontend dependencies are bundled in `vendor/`. Node.js, npm, and an internet connection are not required for normal use.
 
 ### Setup and launch
@@ -216,7 +216,7 @@ Shortcuts apply when an input field is not being edited.
 
 ### Editing and export limitations
 
-- **Original text is replaced visually using a white cover.** The underlying content is not removed. This is not secure redaction and must not be used to erase sensitive information.
+- Export removes underlying text in edited regions. Page editing uses fixed line positions. Check dense or complex layouts. This does not sanitize metadata, attachments, annotations or forms.
 - **Added text is exported as high-resolution transparent image layers.** Original PDF pages are retained, while new objects are fixed onto the page. Added text is not exported as searchable text.
 - Save a JSON draft if you need to edit added objects later. Reopening only the exported PDF does not restore their editable state.
 - Scanned PDFs support text and image overlays, but OCR is not included. Original text in scanned images cannot be selected for replacement.
@@ -226,7 +226,7 @@ Shortcuts apply when an input field is not being edited.
 
 ### Privacy and local operation
 
-PDF rendering, editing, and export run in the browser. The application has no file-upload endpoint and includes no personal documents. Document content and editing objects remain in page memory; after a reload or closing the page, reopen the file or restore a draft. Result files are downloaded only when you explicitly save a draft or export a PDF.
+For replacements and whiteouts the browser sends the PDF and coordinates to /redact on the local loopback server for in-memory processing. The original and JSON drafts retain the source text.
 
 The Python server binds only to `127.0.0.1` and serves project assets. Do not place personal files in the project directory or expose this development server directly to the public internet.
 
@@ -237,7 +237,7 @@ PDF-editor/
 ├── index.html          # Page structure
 ├── style.css           # Interface styles
 ├── app.js              # Rendering, editing, and export
-├── server.py           # Local static server
+├── server.py           # Local file and PDF redaction service
 ├── requirements.txt    # Python dependency notes
 ├── package.json        # Development and test dependencies
 ├── package-lock.json   # Locked npm dependencies
